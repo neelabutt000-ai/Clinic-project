@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Secure administrator setup · Carepoint{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-intro">
+    <div class="eyebrow"><span class="eyebrow-dot"></span> PRIVATE CLINIC SETUP</div>
+    <h1>Set up your<br><em>administrator.</em></h1>
+    <p>This one-time setup requires the private token configured by the clinic operator. Administrator accounts cannot be created through public registration.</p>
+  </div>
+  <section class="auth-card">
+    <div class="eyebrow">FIRST-TIME SETUP</div>
+    <h2>Create clinic administrator</h2>
+    <p class="muted">Use a unique password with at least 12 characters. The setup link closes after the first administrator is created.</p>
+    <form method="post" action="{{ url_for('setup_admin') }}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Full name<input name="name" autocomplete="name" required maxlength="120" value="{{ form_name|default('') }}"></label>
+      <label>Email address<input name="email" type="email" autocomplete="email" required value="{{ form_email|default('') }}"></label>
+      <label>Administrator password<input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+      <label>One-time setup token<input name="setup_token" type="password" autocomplete="off" required></label>
+      <button class="button button-primary button-wide" type="submit">Create administrator</button>
+    </form>
+  </section>
+</section>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Appointment invoice #{{ invoice.appointment.appointment_id }} · Carepoint{% endblock %}
+{% block content %}
+<section class="receipt-wrap">
+  <div class="receipt-actions">
+    <a class="text-link" href="{{ url_for('dashboard') }}">← Back to dashboard</a>
+    <button class="button button-primary" type="button" data-print>Print appointment invoice</button>
+  </div>
+  <article class="receipt-card">
+    <div class="receipt-brand"><span class="brand-mark">+</span><span>Carepoint <small>CLINIC</small></span></div>
+    <div class="receipt-title">
+      <div class="eyebrow">APPOINTMENT INVOICE</div>
+      <h1>Visit #{{ invoice.appointment.appointment_id }}</h1>
+      <p>{{ invoice.appointment.appointment_date }} · {{ invoice.appointment.start_time }}–{{ invoice.appointment.end_time }}</p>
+    </div>
+    <dl class="receipt-details">
+      <div><dt>Patient</dt><dd>{{ invoice.appointment.patient_name }}</dd></div>
+      <div><dt>Doctor</dt><dd>{{ invoice.appointment.doctor_name }}</dd></div>
+      <div><dt>Appointment status</dt><dd>{{ invoice.appointment.status|replace("_", " ")|title }}</dd></div>
+      <div><dt>Duration</dt><dd>{{ invoice.appointment.duration_minutes }} minutes</dd></div>
+    </dl>
+    <div class="invoice-totals">
+      <div><span>Consultation fee</span><strong>PKR {{ "{:,}".format(invoice.appointment.fee_pkr) }}</strong></div>
+      <div><span>Payments recorded</span><strong>PKR {{ "{:,}".format(invoice.appointment.paid_pkr) }}</strong></div>
+      <div><span>Refunds recorded</span><strong>PKR {{ "{:,}".format(invoice.appointment.refunded_pkr) }}</strong></div>
+      <div class="invoice-balance"><span>Outstanding balance</span><strong>PKR {{ "{:,}".format([invoice.appointment.fee_pkr - invoice.appointment.paid_pkr, 0]|max) }}</strong></div>
+    </div>
+    {% if invoice.transactions %}
+      <h2 class="invoice-history-title">Ledger history</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Recorded</th><th>Entry</th><th>Method</th><th>Amount</th><th>Reference</th></tr></thead>
+          <tbody>
+            {% for item in invoice.transactions %}
+              <tr>
+                <td>{{ item.created_at|replace("T", " ") }}</td>
+                <td>{{ item.transaction_type|title }}</td>
+                <td>{{ item.payment_method|replace("_", " ")|title }}</td>
+                <td>PKR {{ "{:,}".format(item.amount_pkr) }}</td>
+                <td>{{ item.external_reference or "—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+    <p class="receipt-notice">Manual clinic ledger summary only. This invoice is not proof of an online payment or payment-provider confirmation.</p>
+  </article>
+</section>
+{% endblock %}

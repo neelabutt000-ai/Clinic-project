@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Transaction #{{ transaction.transaction_id }} · Carepoint{% endblock %}
+{% block content %}
+<section class="receipt-wrap">
+  <div class="receipt-actions">
+    <a class="text-link" href="{{ url_for('dashboard') }}">← Back to clinic dashboard</a>
+    <button class="button button-primary" type="button" data-print>Print transaction record</button>
+  </div>
+  <article class="receipt-card">
+    <div class="receipt-brand">
+      <span class="brand-mark">+</span>
+      <span>Carepoint <small>CLINIC</small></span>
+    </div>
+    <div class="receipt-title">
+      <div class="eyebrow">CLINIC FINANCIAL RECORD</div>
+      <h1>{{ transaction.transaction_type|title }}</h1>
+      <p>Record #{{ transaction.transaction_id }}</p>
+    </div>
+    <div class="receipt-amount"><span>Amount</span><strong>PKR {{ "{:,}".format(transaction.amount_pkr) }}</strong></div>
+    <dl class="receipt-details">
+      <div><dt>Recorded</dt><dd>{{ transaction.created_at|replace('T', ' ') }}</dd></div>
+      <div><dt>Payment method</dt><dd>{{ transaction.payment_method|replace('_', ' ')|title }}</dd></div>
+      {% if transaction.appointment_id %}
+        <div><dt>Appointment</dt><dd>#{{ transaction.appointment_id }} · {{ transaction.appointment_date }} {{ transaction.start_time }}</dd></div>
+        <div><dt>Patient</dt><dd>{{ transaction.patient_name }}</dd></div>
+        <div><dt>Doctor</dt><dd>{{ transaction.doctor_name }}</dd></div>
+      {% else %}
+        <div><dt>Expense category</dt><dd>{{ transaction.category }}</dd></div>
+      {% endif %}
+      {% if transaction.external_reference %}<div><dt>External reference</dt><dd>{{ transaction.external_reference }}</dd></div>{% endif %}
+      {% if transaction.note %}<div><dt>Note</dt><dd>{{ transaction.note }}</dd></div>{% endif %}
+      <div><dt>Recorded by</dt><dd>{{ transaction.recorded_by_name }}</dd></div>
+    </dl>
+    <p class="receipt-notice">This is a manual clinic ledger record. It is not proof of an online payment or payment-provider confirmation.</p>
+  </article>
+</section>
+{% endblock %}

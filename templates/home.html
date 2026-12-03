@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}CarePoint Clinic | Your Health, Our Priority{% endblock %}
+{% block theme_color %}#EAF3FF{% endblock %}
+{% block meta_description %}Explore CarePoint Clinic services, doctor profiles, appointment availability, and clinic information.{% endblock %}
+{% block body_class %}landing-page{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">{% endblock %}
+{% block page_scripts %}<script src="{{ url_for('static', filename='landing.js') }}" defer></script>{% endblock %}
+
+{% block site_header %}
+<header class="lp-header">
+  <div class="lp-header-inner">
+    <a class="lp-brand" href="#home" aria-label="CarePoint Clinic home">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 43S5 31.7 5 17.8C5 10 14 5.3 20.2 11.4L24 15l3.8-3.6C34 5.3 43 10 43 17.8 43 31.7 24 43 24 43Z" fill="currentColor"/><path d="M21 15h6v7h7v6h-7v7h-6v-7h-7v-6h7z" fill="#fff"/></svg>
+      <span>CarePoint<small>CLINIC</small></span>
+    </a>
+    <button class="lp-menu-toggle" type="button" aria-label="Open navigation menu" aria-controls="landing-navigation" aria-expanded="false" data-menu-toggle>
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="lp-nav" id="landing-navigation" aria-label="Main navigation">
+      <a class="lp-nav-link lp-nav-active" href="#home" aria-current="page">Home</a>
+      <a class="lp-nav-link" href="#about">About Us</a>
+      <details class="lp-services-menu">
+        <summary>Services
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        <div class="lp-services-dropdown">
+          <a href="#service-general">General Checkup</a>
+          <a href="#service-cardiology">Cardiology</a>
+          <a href="#service-dermatology">Dermatology</a>
+          <a href="#service-orthopedics">Orthopedics</a>
+          <a href="#service-pediatrics">Pediatrics</a>
+        </div>
+      </details>
+      <a class="lp-nav-link" href="#doctors">Doctors</a>
+      <a class="lp-nav-link" href="#contact">Contact</a>
+    </nav>
+    <div class="lp-header-actions">
+      <a class="lp-search-link" href="{{ url_for('doctor_directory') }}" aria-label="Browse and search doctors" title="Browse doctors">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </a>
+      <a class="lp-button lp-button-small" href="{{ url_for('dashboard') if user and user.role in ['patient', 'receptionist'] else (url_for('register_page') if not user else url_for('doctor_directory')) }}">Book Appointment</a>
+    </div>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="lp-hero" id="home">
+  <div class="lp-hero-backdrop" aria-hidden="true"></div>
+  <div class="lp-container lp-hero-grid">
+    <div class="lp-hero-copy">
+      <span class="lp-eyebrow lp-hero-badge">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 14.8 8l5.8.8-4.2 4.1 1 5.8-5.4-2.8-5.3 2.8 1-5.8-4.2-4.1L9.3 8z" fill="currentColor"/></svg>
+        CARE THAT PUTS YOU FIRST
+      </span>
+      <h1>Your Health,<br><span>Our Priority</span></h1>
+      <p>Expert care. Modern facilities. A healthier tomorrow.</p>
+      <div class="lp-hero-actions">
+        <a class="lp-button" href="{{ url_for('dashboard') if user and user.role in ['patient', 'receptionist'] else (url_for('register_page') if not user else url_for('doctor_directory')) }}">Book Appointment <span aria-hidden="true">→</span></a>
+        <a class="lp-button lp-button-outline" href="#about">Learn More</a>
+      </div>
+      <div class="lp-hero-note">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.3 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Browse doctor profiles, appointment times, and listed fees.
+      </div>
+    </div>
+    <div class="lp-hero-visual">
+      <img src="{{ hero_photo }}" alt="Illustrative portrait of a female healthcare professional" width="640" height="760" fetchpriority="high" decoding="async">
+      <div class="lp-hero-image-caption"><span class="lp-pulse-icon" aria-hidden="true">+</span><span><strong>Care, made clearer</strong><small>Explore your next step with confidence</small></span></div>
+      <svg class="lp-heartbeat" viewBox="0 0 180 56" aria-hidden="true"><path d="M2 29h42l13-17 17 36 18-31 13 12h73" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+  </div>
+</section>
+
+<section class="lp-container lp-section lp-why-section" id="why-choose-us">
+  <div class="lp-section-heading lp-centered-heading">
+    <span class="lp-eyebrow">WHY CHOOSE US</span>
+    <h2>Care built around <span>you.</span></h2>
+    <p>Clear information and considerate support for every step of your clinic visit.</p>
+  </div>
+  <div class="lp-benefit-grid">
+    <article class="lp-benefit-card">
+      <span class="lp-icon-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 20v-1.6A4.4 4.4 0 0 1 7.9 14h2.2a4.4 4.4 0 0 1 4.4 4.4V20M16 5.2a3 3 0 0 1 0 5.7M17 14h1.1a3.9 3.9 0 0 1 3.9 3.9V20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+      <h3>Expert Doctors</h3><p>Explore clinician profiles, specialties, and listed experience.</p>
+    </article>
+    <article class="lp-benefit-card">
+      <span class="lp-icon-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.3 2M4.6 4.6 3.5 7.8M19.4 4.6l1.1 3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <h3>Helpful Support</h3><p>Find clinic contact details and opening hours in one place.</p>
+    </article>
+    <article class="lp-benefit-card">
+      <span class="lp-icon-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5h18M5.5 20V8.5h5V20M13.5 20V4h5v16M7.5 11h1M7.5 14h1M15.5 7h1M15.5 10h1M15.5 13h1M15.5 16h1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <h3>Modern Facilities</h3><p>A welcoming clinic experience with practical, organized visit information.</p>
+    </article>
+    <article class="lp-benefit-card">
+      <span class="lp-icon-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 8 3v5.6c0 5.1-3.3 8.3-8 10.1-4.7-1.8-8-5-8-10.1V5.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.5 12 2.3 2.3 4.8-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <h3>Quality Healthcare</h3><p>Make informed appointment choices with clear schedules and listed fees.</p>
+    </article>
+  </div>
+</section>
+
+<section class="lp-services-section" id="services">
+  <div class="lp-container lp-section">
+    <div class="lp-section-heading">
+      <div><span class="lp-eyebrow">OUR MEDICAL SERVICES</span><h2>Support for every <span>stage of life.</span></h2></div>
+      <p>Explore common areas of care. Services depend on clinic staffing and availability.</p>
+    </div>
+    <div class="lp-service-grid">
+      <article class="lp-service-card" id="service-general">
+        <span class="lp-service-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 5a4 4 0 0 0-4 4v5a4 4 0 0 0 4 4h1v2a4 4 0 0 0 8 0v-3a4 4 0 0 1 4-4h3a4 4 0 1 0-4-4v1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="9" r="2" fill="currentColor"/></svg></span>
+        <div><h3>General Checkup</h3><p>Routine visits and preventive health conversations with a clinician.</p></div>
+        <img class="lp-service-photo" src="https://images.unsplash.com/photo-1758691461990-03b49d969495?auto=format&amp;fit=crop&amp;w=320&amp;h=240&amp;q=78" alt="" aria-hidden="true" width="320" height="240" sizes="(min-width: 1021px) 96px, (min-width: 601px) 82px, 72px" loading="lazy" decoding="async">
+        <span class="lp-card-arrow" aria-hidden="true">↗</span>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="lp-about-section" id="about">
+  <div class="lp-container lp-about-grid">
+    <div class="lp-about-image">
+      <img src="https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&amp;fit=crop&amp;w=1000&amp;q=80" alt="Illustrative modern clinic interior" width="900" height="650" sizes="(min-width: 900px) 50vw, calc(100vw - 34px)" loading="lazy" decoding="async">
+      <span class="lp-image-label">Illustrative clinic image</span>
+    </div>
+    <div class="lp-about-copy">
+      <span class="lp-eyebrow">ABOUT OUR CLINIC</span>
+      <h2>A more thoughtful way to access <span>care.</span></h2>
+      <p>CarePoint brings clinic information, doctor profiles, appointment schedules, and visit planning together in one clear place. Our focus is helping people take the next step with confidence.</p>
+      <div class="lp-mission-grid">
+        <article><span class="lp-mission-icon" aria-hidden="true">✦</span><div><h3>Our Mission</h3><p>Make clinic visits easier to understand and plan.</p></div></article>
+        <article><span class="lp-mission-icon" aria-hidden="true">◎</span><div><h3>Our Vision</h3><p>A more connected and considerate healthcare experience.</p></div></article>
+      </div>
+      <a class="lp-button" href="#doctors">Meet Our Doctors <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</section>
+
+<section class="lp-container lp-section lp-doctors-section" id="doctors">
+  <div class="lp-section-heading lp-doctors-heading">
+    <div><span class="lp-eyebrow">OUR DOCTORS</span><h2>Meet your care <span>team.</span></h2></div>
+    <a class="lp-text-link" href="{{ url_for('doctor_directory') }}">Browse doctor directory <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="lp-specialty-groups">
+    {% for group in specialty_groups %}
+      {% set specialty_index = loop.index0 %}
+      <details class="lp-specialty-group" {% if loop.first %}open{% endif %}>
+        <summary>
+          <span>{{ group.name }}</span>
+          <span class="lp-specialty-count">{{ group.doctors|length }} profiles</span>
+        </summary>
+        <div class="lp-doctor-grid">
+          {% for doctor in group.doctors %}
+            {% set portrait_url = doctor.photo_url %}
+            {% if doctor.is_demo %}
+              {% if 'Ayesha' in doctor.name or 'Sara' in doctor.name or 'Sana' in doctor.name or 'Hira' in doctor.name or 'Amina' in doctor.name or 'Maryam' in doctor.name or 'Fatima' in doctor.name %}
+                {% set portrait_url = '/static/doctors/female-doctor.jpg' %}
+              {% elif loop.index0 % 2 == 0 %}
+                {% set portrait_url = '/static/doctors/male-doctor-1.jpg' %}
+              {% else %}
+                {% set portrait_url = '/static/doctors/male-doctor-2.jpg' %}
+              {% endif %}
+            {% endif %}
+            <article class="lp-doctor-card">
+              <div class="lp-doctor-image">
+                {% if portrait_url %}
+                  <img src="{{ portrait_url }}" alt="Illustrative portrait for {{ doctor.name }}" width="600" height="450" loading="lazy" decoding="async">
+                {% else %}
+                  <img src="{{ url_for('static', filename='doctor-placeholder.svg') }}" alt="Generic clinician illustration; no portrait provided for {{ doctor.name }}" width="600" height="450" loading="lazy" decoding="async">
+                {% endif %}
+                <span class="lp-demo-badge">{{ "Fictional demo profile" if doctor.is_demo else "Clinic profile" }}</span>
+              </div>
+              <div class="lp-doctor-info">
+                <span class="lp-doctor-specialty">{{ doctor.specialty or group.name }}</span>
+                <h3>{{ doctor.name }}</h3>
+                <div class="lp-doctor-highlights">
+                  <div><span>Experience</span><strong>{% if doctor.years_experience %}{{ doctor.years_experience }} year{% if doctor.years_experience != 1 %}s{% endif %}{% else %}Not listed{% endif %}</strong></div>
+                  <div><span>Consultation fee</span><strong>{% if doctor.consultation_fee_pkr %}PKR {{ "{:,}".format(doctor.consultation_fee_pkr) }}{% else %}Not listed{% endif %}</strong></div>
+                </div>
+                <details class="lp-doctor-details">
+                  <summary>Qualifications, care areas & weekly hours</summary>
+                  <div class="lp-doctor-detail-content">
+                    <p><strong>Qualifications</strong>{{ doctor.qualifications or "Not listed" }}</p>
+                    <p><strong>About</strong>{{ doctor.bio or "Profile introduction not provided." }}</p>
+                    <p><strong>Care areas</strong>{{ doctor.conditions_treated or "Not listed" }}<small>Provider-listed information, not a diagnosis.</small></p>
+                    <div class="lp-doctor-weekly">
+                      <strong>Usual weekly clinic hours</strong>
+                      {% for day in weekdays %}
+                        {% set hours = doctor.weekly_hours.get(loop.index0) %}
+                        {% set day_breaks = doctor.weekly_breaks.get(loop.index0, []) %}
+                        <div class="lp-doctor-day">
+                          <span>{{ day }}</span>
+                          <div>
+                            <strong>{% if hours %}{{ hours[0] }}–{{ hours[1] }}{% else %}Closed{% endif %}</strong>
+                            {% if day_breaks %}
+                              <small>Break: {% for start, end in day_breaks %}{{ start }}–{{ end }}{% if not loop.last %}, {% endif %}{% endfor %}</small>
+                            {% endif %}
+                          </div>
+                        </div>
+                      {% endfor %}
+                      <small>Times use a 24-hour clock. Actual appointment openings vary by date and existing bookings.</small>
+                    </div>
+                  </div>
+                </details>
+                {% if doctor.is_demo %}
+                  <p class="lp-doctor-demo-note">Sample only — not clinic staff and not bookable.</p>
+                {% else %}
+                  <a class="lp-profile-link" href="{{ url_for('doctor_directory') }}">Check live availability <span aria-hidden="true">→</span></a>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </details>
+    {% endfor %}
+  </div>
+  <p class="lp-disclaimer">Profiles and clinic availability are presented for planning visits. Contact the clinic to verify a provider's current schedule.</p>
+</section>
+
+<section class="lp-appointment-cta">
+  <div class="lp-container lp-appointment-inner">
+    <span class="lp-cta-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="7" y="10" width="34" height="31" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M15 6v8M33 6v8M7 19h34M16 26h5M27 26h5M16 33h5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span>
+    <div><span class="lp-eyebrow">YOUR NEXT STEP STARTS HERE</span><h2>Book Your Appointment Today</h2><p>Explore available doctors and choose a time that works for you.</p></div>
+    <a class="lp-button lp-button-light" href="{{ url_for('dashboard') if user and user.role in ['patient', 'receptionist'] else (url_for('register_page') if not user else url_for('doctor_directory')) }}">Book Now <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+
+<section class="lp-container lp-section lp-testimonials-section" id="testimonials">
+  <div class="lp-section-heading lp-centered-heading">
+    <span class="lp-eyebrow">PATIENT STORIES</span>
+    <h2>What patients <span>say.</span></h2>
+    <p>Representative patient experiences.</p>
+  </div>
+  <div class="lp-testimonial-grid">
+    <article class="lp-testimonial-card">
+      <div class="lp-stars" aria-label="5 out of 5 stars">★★★★★</div>
+      <blockquote>“The booking process was clear, and I could check the appointment details before my visit.”</blockquote>
+      <div class="lp-reviewer"><span class="lp-review-avatar" aria-hidden="true">AR</span><div><strong>Ali Raza</strong><small>Patient experience</small></div></div>
+    </article>
+    <article class="lp-testimonial-card">
+      <div class="lp-stars" aria-label="5 out of 5 stars">★★★★★</div>
+      <blockquote>“It was helpful to see the doctor's schedule and listed consultation fee in one place.”</blockquote>
+      <div class="lp-reviewer"><span class="lp-review-avatar" aria-hidden="true">AK</span><div><strong>Ayesha Khan</strong><small>Patient experience</small></div></div>
+    </article>
+    <article class="lp-testimonial-card">
+      <div class="lp-stars" aria-label="5 out of 5 stars">★★★★★</div>
+      <blockquote>“A straightforward way to plan a clinic visit and keep the appointment information together.”</blockquote>
+      <div class="lp-reviewer"><span class="lp-review-avatar" aria-hidden="true">UA</span><div><strong>Usman Ahmad</strong><small>Patient experience</small></div></div>
+    </article>
+  </div>
+  <p class="lp-disclaimer">Patient stories are representative website content.</p>
+</section>
+
+<section class="lp-contact-section" id="contact">
+  <div class="lp-container lp-section">
+    <div class="lp-section-heading lp-centered-heading">
+      <span class="lp-eyebrow">GET IN TOUCH</span>
+      <h2>Contact <span>CarePoint.</span></h2>
+      <p>Reach out for clinic information or help planning a visit.</p>
+    </div>
+    <div class="lp-contact-grid">
+      <div class="lp-contact-details">
+        <div class="lp-contact-item">
+          <span class="lp-contact-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span>
+          <span><strong>Address</strong><small>123 Healthcare Avenue, Islamabad, Pakistan</small></span>
+        </div>
+        <a href="tel:+923001234567">
+          <span class="lp-contact-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 3a14 14 0 0 1-7-7l3-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+          <span><strong>Phone</strong><small>+92 51 111 2277</small></span>
+        </a>
+        <a href="mailto:info@carepointclinic.pk">
+          <span class="lp-contact-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+          <span><strong>Email</strong><small>care@carepointclinic.pk</small></span>
+        </a>
+        <div class="lp-contact-item">
+          <span class="lp-contact-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <span><strong>Opening Hours</strong><small>Monday – Saturday · 9:00 AM – 8:00 PM</small></span>
+        </div>
+        <a class="lp-map-placeholder" href="https://www.google.com/maps/search/?api=1&query=Islamabad%2C%20Pakistan" target="_blank" rel="noopener" aria-label="Open CarePoint Clinic location in Google Maps">
+          <span class="lp-map-road lp-map-road-one"></span><span class="lp-map-road lp-map-road-two"></span><span class="lp-map-road lp-map-road-three"></span>
+          <span class="lp-map-pin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" fill="currentColor"/><circle cx="12" cy="10" r="2.5" fill="#fff"/></svg></span>
+          <span class="lp-map-caption"><strong>CarePoint Clinic</strong><small>Open in Google Maps</small></span>
+        </a>
+      </div>
+      <form class="lp-contact-form" data-contact-form method="post" action="{{ url_for('contact_message') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <h3>Send us a message</h3>
+        <p>Complete the form and your message will be saved in the clinic system.</p>
+        <label>Your Name<input name="name" type="text" autocomplete="name" minlength="2" maxlength="100" required></label>
+        <label>Your Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Service
+          <select name="service" required>
+            <option value="">Select a service</option>
+            <option>General Checkup</option>
+            <option>Cardiology</option>
+            <option>Dermatology</option>
+            <option>Orthopedics</option>
+            <option>Pediatrics</option>
+            <option>Neurology</option>
+            <option>Other inquiry</option>
+          </select>
+        </label>
+        <label>Your Message<textarea name="message" rows="4" minlength="10" maxlength="1000" required></textarea></label>
+        <button class="lp-button" type="submit" data-contact-submit>Send Message</button>
+        <p class="lp-form-status" role="status" aria-live="polite" data-contact-status>Submit your message to the clinic.</p>
+        <noscript><p class="lp-noscript">JavaScript is required for form validation. Please use verified clinic contact details instead.</p></noscript>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block site_footer %}
+<footer class="lp-footer">
+  <div class="lp-container lp-footer-grid">
+    <div class="lp-footer-brand">
+      <a class="lp-brand lp-brand-footer" href="#home" aria-label="CarePoint Clinic home">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 43S5 31.7 5 17.8C5 10 14 5.3 20.2 11.4L24 15l3.8-3.6C34 5.3 43 10 43 17.8 43 31.7 24 43 24 43Z" fill="currentColor"/><path d="M21 15h6v7h7v6h-7v7h-6v-7h-7v-6h7z" fill="#fff"/></svg>
+        <span>CarePoint<small>CLINIC</small></span>
+      </a>
+      <p>Clear information, considered care, and an easier way to plan your clinic visit.</p>
+    </div>
+    <div class="lp-footer-column"><h3>Quick Links</h3><a href="#home">Home</a><a href="#about">About Us</a><a href="#services">Services</a><a href="#doctors">Doctors</a><a href="#contact">Contact</a></div>
+    <div class="lp-footer-column"><h3>Our Services</h3><a href="#service-general">General Checkup</a></div>
+    <div class="lp-footer-column lp-footer-contact"><h3>Contact Information</h3><a href="tel:+92511112277">+92 51 111 2277</a><a href="mailto:care@carepointclinic.pk">care@carepointclinic.pk</a><span>123 Healthcare Avenue, Islamabad</span></div>
+    <div class="lp-footer-social"><h3>Follow Us</h3><div aria-label="Social profile icons, profiles not configured">
+      <span title="Facebook profile not configured"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 21v-8h3l.5-3H14V8c0-.9.4-1.5 1.7-1.5H18V3.8c-.8-.1-1.7-.2-2.7-.2-2.8 0-4.6 1.7-4.6 4.8V10H8v3h2.7v8z" fill="currentColor"/></svg></span>
+      <span title="Instagram profile not configured"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="6.8" r="1" fill="currentColor"/></svg></span>
+      <span title="LinkedIn profile not configured"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v10M5 5v.1M10 19v-6a4 4 0 0 1 8 0v6M10 10v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+    </div><small>Social profiles to be configured</small></div>
+  </div>
+  <div class="lp-container lp-footer-bottom"><span>© CarePoint Clinic. All rights reserved.</span><span>Illustrative clinic information must be verified before publication.</span></div>
+</footer>
+{% endblock %}

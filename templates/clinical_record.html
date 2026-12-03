@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ record.title }} · Clinical record{% endblock %}
+{% block content %}
+<section class="receipt-wrap clinical-record-wrap">
+  <div class="receipt-actions">
+    <a class="text-link" href="{{ url_for('dashboard') }}">← Back to dashboard</a>
+    <button class="button button-primary" type="button" data-print>Print clinical record</button>
+  </div>
+  <article class="receipt-card clinical-record-card">
+    <div class="receipt-brand"><span class="brand-mark">+</span><span>Carepoint <small>CLINIC</small></span></div>
+    <div class="receipt-title">
+      <div class="eyebrow">PRIVATE CLINICAL RECORD · {{ record.record_type|replace("_", " ")|title }}</div>
+      <h1>{{ record.title }}</h1>
+      <p>Visit #{{ record.appointment_id }} · {{ record.appointment_date }} at {{ record.start_time }}</p>
+    </div>
+    <dl class="receipt-details">
+      <div><dt>Patient</dt><dd>{{ record.patient_name }}</dd></div>
+      <div><dt>Attending doctor</dt><dd>{{ record.doctor_name }}</dd></div>
+      <div><dt>Created</dt><dd>{{ record.created_at|replace("T", " ") }}</dd></div>
+      {% if record.follow_up_date %}<div><dt>Follow-up date</dt><dd>{{ record.follow_up_date }}</dd></div>{% endif %}
+    </dl>
+    <section class="clinical-record-details">
+      <h2>Clinician-entered details</h2>
+      <p>{{ record.details }}</p>
+    </section>
+    <p class="receipt-notice">This record was entered by the treating clinician. It is not automatically sent to a pharmacy or laboratory. Confirm prescriptions and test orders directly with the clinic.</p>
+  </article>
+</section>
+{% endblock %}

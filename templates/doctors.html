@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Doctors & availability · Carepoint Clinic{% endblock %}
+{% block content %}
+<section class="directory-hero">
+  <div class="directory-hero-copy">
+    <div class="eyebrow"><span class="eyebrow-dot"></span> MEET YOUR CARE TEAM</div>
+    <h1>Care starts with<br><em>the right doctor.</em></h1>
+    <p>Compare specialties, fees, weekly clinic hours, and open appointment windows before choosing a provider.</p>
+    <a class="button button-primary" href="{{ url_for('dashboard') if user else url_for('register_page') }}">
+      {{ "Go to appointments" if user else "Create your patient account" }} <span>→</span>
+    </a>
+  </div>
+  <div class="directory-hero-photo">
+    <img src="{{ hero_photo }}" alt="Doctor portrait from Unsplash" fetchpriority="high">
+    <div class="photo-caption"><span class="caption-dot"></span> Thoughtful care, made personal</div>
+  </div>
+</section>
+
+<section class="directory-section">
+  <div class="section-heading">
+    <div><div class="eyebrow">LIVE SCHEDULE</div><h2>Find an available time</h2></div>
+    <span class="section-count">Availability updates with bookings and clinic breaks</span>
+  </div>
+  <form method="get" action="{{ url_for('doctor_directory') }}" class="schedule-filter panel">
+    <label>Search
+      <input type="search" name="q" value="{{ search_query|default('') }}" placeholder="Name or specialty">
+    </label>
+    <label>Specialty
+      <select name="specialty">
+        <option value="">All specialties</option>
+        {% for specialty in specialties|default([]) %}
+          <option value="{{ specialty }}" {% if selected_specialty == specialty %}selected{% endif %}>{{ specialty }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Appointment date<input type="date" name="date" min="{{ today }}" value="{{ selected_day }}" required></label>
+    <label>Visit length
+      <select name="duration" required>
+        {% for minutes in [15, 20, 30, 45, 60, 90] %}
+          <option value="{{ minutes }}" {% if selected_duration == minutes|string %}selected{% endif %}>{{ minutes }} minutes</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="button button-primary" type="submit">Show timetable <span>→</span></button>
+  </form>
+  {% if directory_error %}<p class="inline-error">{{ directory_error }}</p>{% endif %}
+  <div class="doctor-grid timetable-grid">
+    {% for doctor in registered_doctors %}
+      <article class="doctor-card timetable-card">
+        <div class="doctor-photo-wrap">
+          {% if doctor.photo_url %}
+            <img class="doctor-photo" src="{{ doctor.photo_url }}" alt="Portrait of {{ doctor.name }}" loading="lazy">
+          {% else %}
+            <div class="doctor-photo doctor-photo-placeholder" aria-hidden="true">{{ doctor.name[:1]|upper }}</div>
+          {% endif %}
+          <span class="doctor-badge {% if doctor.is_blocked %}unavailable-badge{% elif doctor.is_demo %}sample-badge{% endif %}">
+            {% if doctor.is_blocked %}Not accepting bookings{% elif doctor.is_demo %}Fictional demo profile{% else %}Clinic profile{% endif %}
+          </span>
+        </div>
+        <div class="doctor-card-content">
+          <div class="doctor-specialty">{{ doctor.specialty or "General Practitioner" }}</div>
+          <h3>{{ doctor.name }}</h3>
+          <p>{{ doctor.bio or "This doctor has not added a profile description yet." }}</p>
+          <div class="doctor-credentials">
+            <div><span>Qualifications</span><strong>{{ doctor.qualifications or "Not listed" }}</strong></div>
+            <div><span>Experience</span><strong>{{ doctor.years_experience }} years</strong></div>
+          </div>
+          {% if doctor.conditions_treated %}
+            <div class="conditions-list"><strong>Conditions and concerns</strong><p>{{ doctor.conditions_treated }}</p><small>Provider-listed information; not a diagnosis.</small></div>
+          {% endif %}
+          <div class="doctor-card-footer">
+            <span class="doctor-fee">
+              {% if doctor.consultation_fee_pkr %}PKR {{ "{:,}".format(doctor.consultation_fee_pkr) }} <small>/ visit</small>{% else %}Fee not listed{% endif %}
+            </span>
+            {% if not doctor.is_blocked %}
+              <a href="{{ url_for('dashboard') if user else url_for('login_page') }}">Book <span>→</span></a>
+            {% endif %}
+          </div>
+
+          <div class="daily-timetable">
+            <div class="timetable-label">{{ weekdays[selected_weekday] }} · {{ selected_day }}</div>
+            {% if doctor.day_availability.working_hours %}
+              <div class="clinic-hours">
+                Clinic hours <strong>{{ doctor.day_availability.working_hours[0] }}–{{ doctor.day_availability.working_hours[1] }}</strong>
+              </div>
+              {% if doctor.day_availability.breaks %}
+                <div class="break-times">
+                  Break{% if doctor.day_availability.breaks|length > 1 %}s{% endif %}:
+                  {% for start, end in doctor.day_availability.breaks %}<span>{{ start }}–{{ end }}</span>{% if not loop.last %}, {% endif %}{% endfor %}
+                </div>
+              {% endif %}
+            {% endif %}
+            {% if doctor.day_availability.available %}
+              <div class="available-times">
+                <strong>Open windows</strong>
+                <div class="time-chips">
+                  {% for start, end in doctor.day_availability.available %}<span>{{ start }}–{{ end }}</span>{% endfor %}
+                </div>
+              </div>
+            {% else %}
+              <p class="no-slots">{{ doctor.day_availability.reason or "No open window is long enough for this visit." }}</p>
+            {% endif %}
+          </div>
+
+          <details class="weekly-hours">
+            <summary>View full weekly timetable</summary>
+            <div class="weekly-hours-list">
+              {% for day in weekdays %}
+                {% set hours = doctor.weekly_hours.get(loop.index0) %}
+                <div><span>{{ day }}</span><strong>{% if hours %}{{ hours[0] }}–{{ hours[1] }}{% else %}Closed{% endif %}</strong></div>
+              {% endfor %}
+            </div>
+          </details>
+        </div>
+      </article>
+    {% else %}
+      <div class="empty-state"><span class="empty-icon">✳</span><strong>No doctor profiles are currently available</strong><p>Doctor schedules and fees will appear here after their clinic profiles are completed.</p></div>
+    {% endfor %}
+  </div>
+  {% if demo_mode %}
+    <p class="photo-credit">All displayed demo provider names, photos, qualifications, experience, care areas, and fees are fictional examples. Verify credentials and replace demo details before real use.</p>
+  {% else %}
+    <p class="photo-credit">Availability is based on the schedules submitted by each provider. Contact the clinic if you need help scheduling a visit.</p>
+  {% endif %}
+</section>
+{% endblock %}

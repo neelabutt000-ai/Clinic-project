@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="{% block theme_color %}#f5f8f6{% endblock %}">
+  <meta name="description" content="{% block meta_description %}Carepoint Clinic makes it easier to find doctors, compare fees, and book appointments.{% endblock %}">
+  <title>{% block title %}Carepoint Clinic{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  {% block page_styles %}{% endblock %}
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  {% block page_scripts %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  {% if demo_mode %}
+    <div class="demo-banner" role="note">
+      DEMO MODE · Sample profiles are fictional. Do not enter real patient information.
+    </div>
+  {% endif %}
+  {% block site_header %}
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('dashboard') if user else url_for('index') }}">
+      <span class="brand-mark">+</span>
+      <span>Carepoint <small>CLINIC</small></span>
+    </a>
+    <nav class="topbar-nav" aria-label="Main navigation">
+      <a href="{{ url_for('index') }}#services">Services</a>
+      <a href="{{ url_for('doctor_directory') }}">Find a doctor</a>
+      <a href="{{ url_for('index') }}#about">About</a>
+      {% if user %}<a href="{{ url_for('dashboard') }}">Dashboard</a>{% endif %}
+    </nav>
+    {% if user %}
+      <div class="topbar-user">
+        <span class="user-avatar">{{ user.name[:1]|upper }}</span>
+        <span class="user-name">{{ user.name }}<small>{{ "Administrator" if user.is_admin else user.role|title }}</small></span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="button button-quiet" type="submit">Sign out</button>
+        </form>
+      </div>
+    {% else %}
+      <div class="header-actions">
+        <a class="header-signin" href="{{ url_for('login_page') }}">Sign in</a>
+        <a class="button button-primary header-cta" href="{{ url_for('register_page') }}">Get started</a>
+      </div>
+    {% endif %}
+  </header>
+  {% endblock %}
+
+  <main class="page-shell" id="main-content" tabindex="-1">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack" aria-live="polite">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block site_footer %}
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="brand footer-brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">+</span><span>Carepoint <small>CLINIC</small></span>
+      </a>
+      <p>Clear schedules, thoughtful care, and a simpler way to manage appointments.</p>
+      <div class="footer-links">
+        <a href="{{ url_for('doctor_directory') }}">Find a doctor</a>
+        {% if user %}
+          <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        {% else %}
+          <a href="{{ url_for('login_page') }}">Sign in</a>
+          <a href="{{ url_for('register_page') }}">Create account</a>
+        {% endif %}
+      </div>
+      <small class="footer-copyright">© Carepoint Clinic. All rights reserved.</small>
+    </div>
+  </footer>
+  {% endblock %}
+</body>
+</html>

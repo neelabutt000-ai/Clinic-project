@@ -1,0 +1,649 @@
+{% extends "base.html" %}
+{% block title %}{{ "Administrator" if user.is_admin else user.role|title }} dashboard · Carepoint{% endblock %}
+{% block content %}
+<section class="dashboard-heading">
+  <div>
+    <div class="eyebrow"><span class="eyebrow-dot"></span> {{ "ADMINISTRATOR" if user.is_admin else user.role|upper }} PORTAL</div>
+    <h1>Good day, {{ user.name.split()[0] }}<span class="heading-period">.</span></h1>
+    <p class="muted">
+      {% if user.role == "patient" %}Find a time that works for you and manage your appointments.{% endif %}
+      {% if user.role == "doctor" %}Manage your availability and keep track of your patients.{% endif %}
+      {% if user.role == "receptionist" %}Manage patient contact records, walk-in visits, appointment changes, and clinic accounts.{% endif %}
+    </p>
+  </div>
+  {% if user.role == "doctor" %}
+    <div class="heading-actions">
+      <a class="button button-quiet" href="{{ url_for('doctor_directory') }}">View public profile</a>
+      <div class="date-chip"><span class="date-chip-icon">▦</span> {{ today }}</div>
+    </div>
+  {% endif %}
+</section>
+
+{% if user.role == "patient" %}
+  <section class="feature-grid">
+    <article class="panel booking-panel">
+      <div class="panel-heading">
+        <div><div class="eyebrow">NEW APPOINTMENT</div><h2>Book a visit</h2></div>
+        <span class="panel-icon">＋</span>
+      </div>
+      <form method="get" action="{{ url_for('dashboard') }}" class="form-grid availability-form">
+        <label>Choose a doctor
+          <select name="doctor_id" required>
+            <option value="">Select doctor</option>
+            {% for doctor in doctors %}
+              <option value="{{ doctor.user_id }}" {% if request.args.get('doctor_id') == doctor.user_id|string %}selected{% endif %}>
+                {{ doctor.name }}{% if doctor.is_demo %} · Demo{% endif %}{% if doctor.is_blocked %} · unavailable{% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Appointment date<input type="date" name="date" min="{{ today }}" value="{{ selected_day }}" required></label>
+        <label>Visit length
+          <select name="duration" required>
+            {% for minutes in [15, 20, 30, 45, 60, 90] %}
+              <option value="{{ minutes }}" {% if request.args.get('duration', '30') == minutes|string %}selected{% endif %}>{{ minutes }} minutes</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="button button-secondary" type="submit">Check availability <span>→</span></button>
+      </form>
+      {% if availability_error %}<p class="inline-error">{{ availability_error }}</p>{% endif %}
+      {% if availability %}
+        <div class="availability-result">
+          <strong>Available windows</strong>
+          <div class="time-chips">{% for start, end in availability %}<span>{{ start }} – {{ end }}</span>{% endfor %}</div>
+          <p>Choose a start time within an available window below.</p>
+        </div>
+      {% elif request.args.get('doctor_id') and not availability_error %}
+        <div class="empty-inline">No matching times are available for this date.</div>
+      {% endif %}
+      <form method="post" action="{{ url_for('book') }}" class="form-grid booking-fields">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Doctor
+          <select name="doctor_id" required>
+            <option value="">Select doctor</option>
+            {% for doctor in doctors %}
+              <option value="{{ doctor.user_id }}">{{ doctor.name }}{% if doctor.is_demo %} · Demo{% endif %}{% if doctor.is_blocked %} · unavailable{% endif %}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Date<input type="date" name="appointment_date" min="{{ today }}" required></label>
+        <label>Start time<input type="time" name="start_time" required></label>
+        <label>Duration (minutes)<input type="number" name="duration_minutes" min="1" value="30" required></label>
+        <button class="button button-primary" type="submit">Confirm booking <span>→</span></button>
+      </form>
+    </article>
+    <aside class="panel side-panel">
+      <div class="eyebrow">QUICK GUIDE</div>
+      <h3>Plan your visit</h3>
+      <ul class="guide-list">
+        <li><span>01</span><div><strong>Choose a doctor</strong><small>See available clinic times.</small></div></li>
+        <li><span>02</span><div><strong>Pick your time</strong><small>Appointments require an open slot.</small></div></li>
+        <li><span>03</span><div><strong>Need to cancel?</strong><small>Cancel at least 2 hours ahead.</small></div></li>
+      </ul>
+    </aside>
+  </section>
+  {% if upcoming_appointments %}
+    <section class="panel list-panel reminder-panel">
+      <div class="panel-heading">
+        <div><div class="eyebrow">UPCOMING VISITS</div><h2>Your appointment reminders</h2></div>
+        <span class="panel-icon">◷</span>
+      </div>
+      <div class="reminder-list">
+        {% for appointment in upcoming_appointments %}
+          <div class="reminder-row">
+            <div><strong>{{ appointment.appointment_date }} · {{ appointment.start_time }}</strong><small>{{ appointment.doctor_name }} · {{ appointment.specialty or "Clinic visit" }}</small></div>
+            <a class="text-link" href="{{ url_for('appointment_invoice', appointment_id=appointment.appointment_id) }}">Invoice <span>→</span></a>
+          </div>
+        {% endfor %}
+      </div>
+      <p class="field-help">Dashboard reminders only; no SMS or email is sent.</p>
+    </section>
+  {% endif %}
+{% elif user.role == "doctor" %}
+  <section class="feature-grid">
+    <article class="panel">
+      <div class="panel-heading"><div><div class="eyebrow">YOUR AVAILABILITY</div><h2>Set working hours</h2></div><span class="panel-icon">◷</span></div>
+      <form method="post" action="{{ url_for('set_schedule') }}" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Weekday<select name="weekday" required>{% for day in weekdays %}<option value="{{ loop.index0 }}">{{ day }}</option>{% endfor %}</select></label>
+        <label>Opens<input type="time" name="start_time" required></label>
+        <label>Closes<input type="time" name="end_time" required></label>
+        <button class="button button-primary" type="submit">Save hours <span>→</span></button>
+      </form>
+      <div class="schedule-list">
+        <h3>Current schedule</h3>
+        {% if schedule %}
+          {% for item in schedule %}
+            <div class="schedule-row"><span>{{ weekdays[item.weekday] }}</span><strong>{{ item.start_time }} – {{ item.end_time }}</strong></div>
+          {% endfor %}
+        {% else %}<p class="muted">No working hours set yet. Bookings stay disabled until a schedule is added.</p>{% endif %}
+      </div>
+      <form method="post" action="{{ url_for('update_doctor_profile') }}" class="form-stack profile-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div><h3>Your professional profile</h3><p class="muted">Add your qualifications, experience, care areas, and consultation fee before appearing in the public directory. The clinic should verify credentials before relying on them.</p></div>
+        <label>Specialty<input name="specialty" maxlength="80" required value="{{ doctor_profile.specialty if doctor_profile else '' }}" placeholder="e.g. Family Medicine"></label>
+        <label>Qualifications and degrees<input name="qualifications" maxlength="200" required value="{{ doctor_profile.qualifications if doctor_profile else '' }}" placeholder="e.g. MBBS, FCPS (Cardiology)"></label>
+        <label>Years of experience<input type="number" name="years_experience" min="0" max="80" step="1" value="{{ doctor_profile.years_experience if doctor_profile else 0 }}" required></label>
+        <label>Conditions and concerns treated<textarea name="conditions_treated" maxlength="1200" rows="3" required placeholder="List areas within your professional scope">{{ doctor_profile.conditions_treated if doctor_profile else '' }}</textarea></label>
+        <label>About you<textarea name="bio" maxlength="800" rows="4" placeholder="Your care approach and professional focus">{{ doctor_profile.bio if doctor_profile else '' }}</textarea></label>
+        <label>Consultation fee (PKR)<input type="number" name="consultation_fee_pkr" min="1" step="1" value="{{ doctor_profile.consultation_fee_pkr if doctor_profile and doctor_profile.consultation_fee_pkr else '' }}" required></label>
+        <label>Unsplash photo URL <span class="optional">(optional)</span><input type="url" name="photo_url" value="{{ doctor_profile.photo_url if doctor_profile else '' }}" placeholder="https://images.unsplash.com/..."></label>
+        <p class="field-help">Provide accurate professional credentials and services. Photos must use images.unsplash.com.{% if demo_mode %} This demo environment uses fictional sample profiles.{% endif %}</p>
+        <button class="button button-primary" type="submit">Save public profile</button>
+      </form>
+    </article>
+    <aside class="panel side-panel">
+      <div class="eyebrow">SCHEDULE TOOLS</div><h3>Keep your calendar current</h3>
+      <form method="post" action="{{ url_for('add_break') }}" class="form-stack compact-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <h4>Add a recurring break</h4>
+        <label>Weekday<select name="weekday" required>{% for day in weekdays %}<option value="{{ loop.index0 }}">{{ day }}</option>{% endfor %}</select></label>
+        <div class="form-grid two-col"><label>Start<input type="time" name="start_time" required></label><label>End<input type="time" name="end_time" required></label></div>
+        <button class="button button-secondary" type="submit">Add break</button>
+      </form>
+      <form method="post" action="{{ url_for('add_day_off') }}" class="form-stack compact-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <h4>Mark a day off</h4>
+        <label>Date<input type="date" name="off_date" min="{{ today }}" required></label>
+        <label>Reason <span class="optional">(optional)</span><input name="reason" maxlength="160" placeholder="Personal leave"></label>
+        <button class="button button-quiet" type="submit">Save day off</button>
+      </form>
+    </aside>
+  </section>
+  <section class="feature-grid clinical-tools-grid">
+    <article class="panel">
+      <div class="panel-heading">
+        <div><div class="eyebrow">CLINICAL TOOLS</div><h2>Record a visit, prescription, lab order, or follow-up</h2></div>
+        <span class="panel-icon">✚</span>
+      </div>
+      <p class="muted">Enter clinician-authored details only. Records are private to the treating doctor and patient, and are not sent to pharmacies or labs.</p>
+      {% if clinical_appointments %}
+        <form method="post" action="{{ url_for('create_clinical_record') }}" class="form-stack clinical-record-form" data-clinical-record-form>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label>Appointment and patient
+            <select name="appointment_id" required>
+              <option value="">Select a visit</option>
+              {% for appointment in clinical_appointments %}
+                <option value="{{ appointment.appointment_id }}">#{{ appointment.appointment_id }} · {{ appointment.patient_name }} · {{ appointment.appointment_date }} {{ appointment.start_time }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Record type
+            <select name="record_type" required data-record-type>
+              <option value="visit_note">Visit note</option>
+              <option value="prescription">Prescription · clinician entered</option>
+              <option value="lab_order">Lab order · clinician entered</option>
+              <option value="follow_up">Follow-up</option>
+            </select>
+          </label>
+          <label>Title<input name="title" maxlength="120" required placeholder="Short, clear title"></label>
+          <label>Details<textarea name="details" maxlength="4000" rows="5" required placeholder="For prescriptions, record medicine, dose, route, frequency, duration and refills as directed by the treating clinician."></textarea></label>
+          <label>Follow-up date <span class="optional">(required for follow-up records)</span><input type="date" name="follow_up_date" min="{{ today }}" data-follow-up-date></label>
+          <button class="button button-primary" type="submit">Save clinical record</button>
+        </form>
+      {% else %}
+        <div class="empty-state"><strong>No completed visits are ready for documentation</strong><p>Clinical records can be created only for your own active appointments after the visit begins.</p></div>
+      {% endif %}
+    </article>
+    <article class="panel list-panel clinical-records-panel">
+      <div class="panel-heading"><div><div class="eyebrow">YOUR NOTES</div><h2>Recent clinical records</h2></div></div>
+      {% if clinical_records %}
+        <div class="clinical-record-list">
+          {% for record in clinical_records %}
+            <a class="clinical-record-row" href="{{ url_for('view_clinical_record', record_id=record.record_id) }}">
+              <span class="record-type-badge">{{ record.record_type|replace("_", " ")|title }}</span>
+              <span><strong>{{ record.title }}</strong><small>{{ record.patient_name }} · {{ record.appointment_date }} · {{ record.created_at|replace("T", " ") }}</small></span>
+              <span class="text-link">View / print →</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state"><strong>No clinical records yet</strong><p>Records you create for your own patients will appear here.</p></div>
+      {% endif %}
+    </article>
+  </section>
+{% else %}
+  <section class="feature-grid">
+    <article class="panel booking-panel">
+      <div class="panel-heading"><div><div class="eyebrow">WALK-IN</div><h2>Book for a patient</h2></div><span class="panel-icon">＋</span></div>
+      <form method="post" action="{{ url_for('book') }}" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Patient<select name="patient_id" required><option value="">Select patient</option>{% for patient in patients %}<option value="{{ patient.user_id }}">{{ patient.name }}{% if patient.is_demo %} · Demo patient{% endif %}</option>{% endfor %}</select></label>
+        <label>Doctor<select name="doctor_id" required><option value="">Select doctor</option>{% for doctor in bookable_doctors %}<option value="{{ doctor.user_id }}">{{ doctor.name }}{% if doctor.is_demo %} · Demo{% endif %}</option>{% endfor %}</select></label>
+        <label>Date<input type="date" name="appointment_date" min="{{ today }}" required></label>
+        <label>Start time<input type="time" name="start_time" required></label>
+        <label>Duration (minutes)<input type="number" name="duration_minutes" min="1" value="30" required></label>
+        <button class="button button-primary" type="submit">Book appointment <span>→</span></button>
+      </form>
+    </article>
+    <aside class="panel side-panel">
+      <div class="eyebrow">DOCTOR ACCESS</div><h3>Manage clinic accounts</h3>
+      {% if doctors %}
+        <div class="account-list">{% for doctor in doctors %}
+          <div class="account-row">
+            <div class="account-avatar">{{ doctor.name[:1]|upper }}</div>
+            <div class="account-info"><strong>{{ doctor.name }}{% if doctor.is_demo %} · Demo{% endif %}</strong><small>{{ doctor.email }}</small></div>
+            <form method="post" action="{{ url_for('toggle_doctor', doctor_id=doctor.user_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="text-button" type="submit">{{ "Unblock" if doctor.is_blocked else "Block" }}</button>
+            </form>
+          </div>
+        {% endfor %}</div>
+      {% else %}<p class="muted">No doctors have registered yet.</p>{% endif %}
+    </aside>
+  </section>
+{% endif %}
+
+{% if user.role == "receptionist" %}
+  <section class="panel list-panel queue-panel">
+    <div class="panel-heading">
+      <div><div class="eyebrow">FRONT DESK · {{ selected_day }}</div><h2>Visit queue</h2></div>
+      <span class="section-count">Tokens reset each clinic day</span>
+    </div>
+    {% if selected_day == today and queueable_appointments %}
+      <div class="queue-checkin-list">
+        <strong>Scheduled visits not checked in</strong>
+        {% for appointment in queueable_appointments %}
+          <div class="queue-checkin-row">
+            <span>{{ appointment.start_time }} · {{ appointment.patient_name }} · {{ appointment.doctor_name }}</span>
+            <form method="post" action="{{ url_for('check_in_appointment', appointment_id=appointment.appointment_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="button button-secondary" type="submit">Check in</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% if queue_entries %}
+      <div class="queue-list">
+        {% for entry in queue_entries %}
+          <article class="queue-row">
+            <span class="queue-token">#{{ entry.token_number }}</span>
+            <div class="queue-person"><strong>{{ entry.patient_name }}</strong><small>{{ entry.doctor_name }} · {{ entry.start_time }} · Visit #{{ entry.appointment_id }}</small></div>
+            <span class="status-badge status-{{ 'active' if entry.status in ['waiting', 'called'] else 'cancelled' }}">{{ entry.status|title }}</span>
+            {% if entry.status == "waiting" %}
+              <form method="post" action="{{ url_for('update_queue_status', entry_id=entry.entry_id) }}" class="queue-action-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="status" value="called">
+                <button class="button button-primary" type="submit">Call patient</button>
+              </form>
+              <form method="post" action="{{ url_for('update_queue_status', entry_id=entry.entry_id) }}" class="queue-action-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="status" value="skipped">
+                <button class="text-button danger-text" type="submit">Skip</button>
+              </form>
+            {% elif entry.status == "called" %}
+              <form method="post" action="{{ url_for('update_queue_status', entry_id=entry.entry_id) }}" class="queue-action-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="status" value="completed">
+                <button class="button button-secondary" type="submit">Complete visit</button>
+              </form>
+              <form method="post" action="{{ url_for('update_queue_status', entry_id=entry.entry_id) }}" class="queue-action-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="status" value="skipped">
+                <button class="text-button danger-text" type="submit">Skip</button>
+              </form>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state"><strong>No patients checked in for this date</strong><p>Check in a scheduled patient to assign the next queue token.</p></div>
+    {% endif %}
+  </section>
+{% endif %}
+
+{% if user.role == "patient" %}
+  <section class="panel list-panel patient-profile-panel">
+    <div class="panel-heading">
+      <div><div class="eyebrow">YOUR RECORD</div><h2>Contact details</h2></div>
+    </div>
+    <p class="muted">Your contact information helps the clinic coordinate your visits. Only you and authorized reception staff can update it.</p>
+    <form method="post" action="{{ url_for('update_patient_profile') }}" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Phone number<input name="phone" type="tel" autocomplete="tel" maxlength="24" required value="{{ patient_profile.phone }}"></label>
+      <button class="button button-primary" type="submit">Save contact details</button>
+    </form>
+  </section>
+{% endif %}
+
+{% if user.role == "patient" %}
+  <section class="panel list-panel clinical-records-panel">
+    <div class="panel-heading"><div><div class="eyebrow">YOUR CARE RECORD</div><h2>Clinical notes and documents</h2></div></div>
+    {% if clinical_records %}
+      <div class="clinical-record-list">
+        {% for record in clinical_records %}
+          <a class="clinical-record-row" href="{{ url_for('view_clinical_record', record_id=record.record_id) }}">
+            <span class="record-type-badge">{{ record.record_type|replace("_", " ")|title }}</span>
+            <span><strong>{{ record.title }}</strong><small>{{ record.doctor_name }} · Visit {{ record.appointment_date }} · {{ record.created_at|replace("T", " ") }}</small></span>
+            <span class="text-link">View / print →</span>
+          </a>
+        {% endfor %}
+      </div>
+      <p class="field-help">These are clinician-entered records, not electronic transmissions to a pharmacy or laboratory.</p>
+    {% else %}
+      <div class="empty-state"><strong>No clinical documents yet</strong><p>Your treating doctor may add visit notes, prescriptions, lab orders, or follow-up instructions after your appointment.</p></div>
+    {% endif %}
+  </section>
+{% endif %}
+
+{% if user.role == "receptionist" %}
+  <section class="panel list-panel patient-records-panel">
+    <div class="panel-heading">
+      <div><div class="eyebrow">FRONT DESK</div><h2>Patient contact records</h2></div>
+      <span class="section-count">{{ patients|length }} patient accounts</span>
+    </div>
+    <p class="muted">Patients create their own accounts. Confirm contact details with the patient before updating them here; do not record medical notes in contact fields.</p>
+    {% if patients %}
+      <div class="patient-record-list">
+        {% for patient in patients %}
+          <details class="patient-record">
+            <summary>
+              <span class="account-avatar">{{ patient.name[:1]|upper }}</span>
+              <span class="patient-record-name"><strong>{{ patient.name }}</strong><small>{{ patient.email }} · {{ patient.phone or "Phone not provided" }}</small></span>
+              <span class="patient-edit-label">Update details</span>
+            </summary>
+            <form method="post" action="{{ url_for('update_patient_profile') }}" class="form-grid patient-edit-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="patient_id" value="{{ patient.user_id }}">
+              <label>Phone number<input name="phone" type="tel" autocomplete="tel" maxlength="24" required value="{{ patient.phone }}"></label>
+              <button class="button button-secondary" type="submit">Save patient details</button>
+            </form>
+          </details>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state"><strong>No patient accounts yet</strong><p>Patients can sign up online, then reception can book and manage their visits.</p></div>
+    {% endif %}
+  </section>
+{% endif %}
+
+{% if user.is_admin and operations_summary %}
+  <section class="admin-analytics">
+    <div class="section-heading">
+      <div><div class="eyebrow">ADMINISTRATION · {{ operations_summary.month }}</div><h2>Clinic operations overview</h2></div>
+      <span class="section-count">Monthly summary · selected report date {{ operations_summary.report_date }}</span>
+    </div>
+    <div class="finance-summary-grid admin-metrics">
+      <article class="finance-total"><span>Appointments</span><strong>{{ operations_summary.appointment_total }}</strong><small>All statuses this month</small></article>
+      <article class="finance-total"><span>Active</span><strong>{{ operations_summary.appointment_statuses.get('active', 0) }}</strong><small>Booked visits</small></article>
+      <article class="finance-total"><span>Cancelled</span><strong>{{ operations_summary.appointment_statuses.get('cancelled', 0) }}</strong><small>Cancelled visits</small></article>
+      <article class="finance-total"><span>No-shows</span><strong>{{ operations_summary.appointment_statuses.get('no_show', 0) }}</strong><small>Missed visits</small></article>
+      <article class="finance-total finance-total-highlight"><span>Operating balance</span><strong>PKR {{ "{:,}".format(operations_summary.operating_balance_pkr) }}</strong><small>Manual ledger estimate</small></article>
+      <article class="finance-total"><span>Waiting in queue</span><strong>{{ operations_summary.queue_statuses.get('waiting', 0) }}</strong><small>Selected day</small></article>
+      <article class="finance-total"><span>Being seen</span><strong>{{ operations_summary.queue_statuses.get('called', 0) }}</strong><small>Selected day</small></article>
+    </div>
+    <div class="panel admin-doctor-load">
+      <div class="panel-heading"><div><div class="eyebrow">PROVIDER WORKLOAD</div><h3>Appointments by doctor</h3></div></div>
+      {% if operations_summary.doctors %}
+        <div class="workload-list">
+          {% for doctor in operations_summary.doctors %}
+            <div class="workload-row">
+              <span>{{ doctor.name }}</span><strong>{{ doctor.appointment_count }}</strong>
+              <span class="workload-track"><progress value="{{ doctor.appointment_count }}" max="{{ operations_summary.appointment_total if operations_summary.appointment_total else 1 }}">{{ doctor.appointment_count }}</progress></span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">No provider appointment activity in this month.</p>
+      {% endif %}
+    </div>
+    <p class="finance-disclaimer">Operational aggregates only. Financial figures use manual ledger entries and are not audited accounting or bank balances.</p>
+  </section>
+{% endif %}
+
+{% if user.is_admin %}
+  <section class="panel list-panel admin-staff-panel">
+    <div class="panel-heading"><div><div class="eyebrow">STAFF PERMISSIONS</div><h2>Manage clinic access</h2></div></div>
+    <p class="muted">Blocking an account prevents future sign-in. Your administrator account is protected from staff block controls.</p>
+    <div class="admin-staff-grid">
+      <div><h3>Doctors</h3>
+        {% for doctor in doctors %}
+          <div class="account-row">
+            <div class="account-avatar">{{ doctor.name[:1]|upper }}</div>
+            <div class="account-info"><strong>{{ doctor.name }}</strong><small>{{ doctor.email }}</small></div>
+            <form method="post" action="{{ url_for('toggle_doctor', doctor_id=doctor.user_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="text-button" type="submit">{{ "Unblock" if doctor.is_blocked else "Block" }}</button>
+            </form>
+          </div>
+        {% else %}<p class="muted">No doctor accounts.</p>{% endfor %}
+      </div>
+      <div><h3>Reception staff</h3>
+        {% for receptionist in receptionists %}
+          <div class="account-row">
+            <div class="account-avatar">{{ receptionist.name[:1]|upper }}</div>
+            <div class="account-info"><strong>{{ receptionist.name }}</strong><small>{{ receptionist.email }}</small></div>
+            <form method="post" action="{{ url_for('toggle_receptionist', receptionist_id=receptionist.user_id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="text-button" type="submit">{{ "Unblock" if receptionist.is_blocked else "Block" }}</button>
+            </form>
+          </div>
+        {% else %}<p class="muted">No reception accounts.</p>{% endfor %}
+      </div>
+    </div>
+  </section>
+{% endif %}
+
+{% if user.role == "doctor" %}
+  <section class="panel list-panel">
+    <div class="panel-heading"><div><div class="eyebrow">TEAM ACCESS</div><h2>Receptionist accounts</h2></div></div>
+    {% if receptionists %}
+      <div class="account-list">{% for receptionist in receptionists %}
+        <div class="account-row">
+          <div class="account-avatar">{{ receptionist.name[:1]|upper }}</div>
+          <div class="account-info"><strong>{{ receptionist.name }}</strong><small>{{ receptionist.email }}</small></div>
+          <span class="status-badge {{ 'status-cancelled' if receptionist.is_blocked else 'status-active' }}">{{ "Blocked" if receptionist.is_blocked else "Active" }}</span>
+          <form method="post" action="{{ url_for('toggle_receptionist', receptionist_id=receptionist.user_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="text-button" type="submit">{{ "Unblock" if receptionist.is_blocked else "Block" }}</button>
+          </form>
+        </div>
+      {% endfor %}</div>
+    {% else %}<p class="muted">No receptionist accounts are registered.</p>{% endif %}
+  </section>
+{% endif %}
+
+{% if user.role == "receptionist" %}
+  <section class="finance-section" id="clinic-finances">
+    <div class="section-heading finance-heading">
+      <div><div class="eyebrow">CLINIC CASHBOOK</div><h2>Income, refunds, and expenses</h2></div>
+      <div class="finance-heading-actions">
+        <form method="get" action="{{ url_for('dashboard') }}" class="filter-form">
+          <input type="hidden" name="date" value="{{ selected_day }}">
+          <label class="sr-only" for="finance-date">Financial report date</label>
+          <input id="finance-date" type="date" name="finance_date" value="{{ finance_date }}">
+          <label class="sr-only" for="finance-period">Report period</label>
+          <select id="finance-period" name="period">
+            <option value="day" {% if finance_period == 'day' %}selected{% endif %}>Daily</option>
+            <option value="month" {% if finance_period == 'month' %}selected{% endif %}>Monthly</option>
+          </select>
+          <button class="button button-quiet" type="submit">View report</button>
+        </form>
+        {% if finance_summary %}
+          <a class="button button-secondary" href="{{ url_for('export_finances', finance_date=finance_date, period=finance_period) }}">Export CSV</a>
+        {% endif %}
+      </div>
+    </div>
+    {% if finance_error %}<p class="inline-error">{{ finance_error }}</p>{% endif %}
+    {% if finance_summary %}
+      <div class="finance-summary-grid">
+        <article class="finance-total"><span>Payments received</span><strong>PKR {{ "{:,}".format(finance_summary.gross_payments_pkr) }}</strong><small>For selected period</small></article>
+        <article class="finance-total"><span>Refunds issued</span><strong>PKR {{ "{:,}".format(finance_summary.refunds_pkr) }}</strong><small>For selected period</small></article>
+        <article class="finance-total"><span>Expenses recorded</span><strong>PKR {{ "{:,}".format(finance_summary.expenses_pkr) }}</strong><small>For selected period</small></article>
+        <article class="finance-total finance-total-highlight"><span>Operating balance</span><strong>PKR {{ "{:,}".format(finance_summary.operating_balance_pkr) }}</strong><small>Payments − refunds − expenses</small></article>
+        <article class="finance-total finance-total-due"><span>Outstanding appointment balances</span><strong>PKR {{ "{:,}".format(finance_summary.outstanding_pkr) }}</strong><small>All active and no-show appointments</small></article>
+      </div>
+      <p class="finance-disclaimer">Manual records only. “Operating balance” is based on entries in this ledger, not a bank balance or audited profit figure.</p>
+    {% endif %}
+    <div class="finance-entry-grid">
+      <article class="panel finance-entry-card">
+        <div class="panel-heading"><div><div class="eyebrow">COLLECT A FEE</div><h3>Record appointment payment</h3></div><span class="panel-icon">＋</span></div>
+        {% set billable_appointments = finance_appointments|selectattr('status', 'ne', 'cancelled')|list %}
+        {% if billable_appointments %}
+          <form method="post" action="{{ url_for('record_payment') }}" class="form-stack" data-submit-once>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="request_key" value="{{ transaction_key() }}">
+            <label>Appointment
+              <select name="appointment_id" required>
+                <option value="">Select an outstanding appointment</option>
+                {% for appointment in billable_appointments %}
+                  {% set due = appointment.fee_pkr - appointment.amount_paid_pkr %}
+                  {% if due > 0 %}
+                    <option value="{{ appointment.appointment_id }}">#{{ appointment.appointment_id }} · {{ appointment.patient_name }} · {{ appointment.appointment_date }} {{ appointment.start_time }} · Due PKR {{ "{:,}".format(due) }}</option>
+                  {% endif %}
+                {% endfor %}
+              </select>
+            </label>
+            <label>Amount received (PKR)<input type="number" name="amount_pkr" min="1" step="1" required></label>
+            <label>Payment method<select name="payment_method" required><option value="cash">Cash</option><option value="easypaisa">Easypaisa (manual record)</option><option value="bank_transfer">Bank transfer</option><option value="card">Card (manual record)</option><option value="other">Other</option></select></label>
+            <label>Payment reference <span class="optional">(optional)</span><input name="external_reference" maxlength="100" placeholder="Transaction or receipt reference"></label>
+            <label>Note <span class="optional">(optional)</span><input name="note" maxlength="500"></label>
+            <button class="button button-primary" type="submit">Save payment</button>
+          </form>
+        {% else %}
+          <p class="muted">No appointment balances are available to collect.</p>
+        {% endif %}
+      </article>
+      <article class="panel finance-entry-card">
+        <div class="panel-heading"><div><div class="eyebrow">RETURN A PAYMENT</div><h3>Record appointment refund</h3></div><span class="panel-icon">↩</span></div>
+        {% set refundable_appointments = finance_appointments|selectattr('status', 'equalto', 'cancelled')|list %}
+        {% if refundable_appointments %}
+          <form method="post" action="{{ url_for('record_refund') }}" class="form-stack" data-submit-once>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="request_key" value="{{ transaction_key() }}">
+            <label>Cancelled appointment
+              <select name="appointment_id" required>
+                <option value="">Select an appointment with a payment</option>
+                {% for appointment in refundable_appointments %}
+                  {% set refundable = appointment.amount_paid_pkr - appointment.amount_refunded_pkr %}
+                  {% if refundable > 0 %}
+                    <option value="{{ appointment.appointment_id }}">#{{ appointment.appointment_id }} · {{ appointment.patient_name }} · Refundable PKR {{ "{:,}".format(refundable) }}</option>
+                  {% endif %}
+                {% endfor %}
+              </select>
+            </label>
+            <label>Refund amount (PKR)<input type="number" name="amount_pkr" min="1" step="1" required></label>
+            <label>Refund method<select name="payment_method" required><option value="cash">Cash</option><option value="easypaisa">Easypaisa (manual record)</option><option value="bank_transfer">Bank transfer</option><option value="card">Card (manual record)</option><option value="other">Other</option></select></label>
+            <label>Refund reference <span class="optional">(optional)</span><input name="external_reference" maxlength="100"></label>
+            <label>Reason <span class="optional">(optional)</span><input name="note" maxlength="500"></label>
+            <button class="button button-secondary" type="submit">Save refund</button>
+          </form>
+        {% else %}
+          <p class="muted">No cancelled appointments have refundable payments.</p>
+        {% endif %}
+      </article>
+      <article class="panel finance-entry-card">
+        <div class="panel-heading"><div><div class="eyebrow">CLINIC COSTS</div><h3>Record an expense</h3></div><span class="panel-icon">−</span></div>
+        <form method="post" action="{{ url_for('record_expense') }}" class="form-stack" data-submit-once>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="request_key" value="{{ transaction_key() }}">
+          <label>Category<input name="category" maxlength="80" required placeholder="Supplies, rent, utilities"></label>
+          <label>Amount (PKR)<input type="number" name="amount_pkr" min="1" step="1" required></label>
+          <label>Payment method<select name="payment_method" required><option value="cash">Cash</option><option value="easypaisa">Easypaisa (manual record)</option><option value="bank_transfer">Bank transfer</option><option value="card">Card (manual record)</option><option value="other">Other</option></select></label>
+          <label>Reference <span class="optional">(optional)</span><input name="external_reference" maxlength="100"></label>
+          <label>Note <span class="optional">(optional)</span><input name="note" maxlength="500"></label>
+          <button class="button button-primary" type="submit">Save expense</button>
+        </form>
+      </article>
+    </div>
+    <section class="panel list-panel ledger-panel">
+      <div class="panel-heading"><div><div class="eyebrow">AUDIT TRAIL</div><h3>Transactions · {{ finance_summary.report_date }} · {{ finance_period|title }}</h3></div></div>
+      {% if finance_summary.transactions %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Transaction</th><th>Appointment / category</th><th>Patient / doctor</th><th>Method</th><th>Amount</th><th>Recorded by</th><th>Receipt</th></tr></thead>
+            <tbody>
+              {% for item in finance_summary.transactions %}
+                <tr>
+                  <td><strong>#{{ item.transaction_id }} · {{ item.transaction_type|title }}</strong><small class="cell-sub">{{ item.created_at|replace('T', ' ') }}</small></td>
+                  <td>{% if item.appointment_id %}Appointment #{{ item.appointment_id }}{% else %}{{ item.category }}{% endif %}{% if item.external_reference %}<small class="cell-sub">Ref: {{ item.external_reference }}</small>{% endif %}{% if item.note %}<small class="cell-sub">{{ item.note }}</small>{% endif %}</td>
+                  <td>{% if item.patient_name %}{{ item.patient_name }}<small class="cell-sub">{{ item.doctor_name }}</small>{% else %}—{% endif %}</td>
+                  <td>{{ item.payment_method|replace('_', ' ')|title }}</td>
+                  <td><strong>PKR {{ "{:,}".format(item.amount_pkr) }}</strong></td>
+                  <td>{{ item.recorded_by_name }}</td>
+                  <td><a href="{{ url_for('financial_receipt', transaction_id=item.transaction_id) }}">View / print</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state"><strong>No transactions in this report</strong><p>Payments, refunds, and expenses will appear here after they are recorded.</p></div>
+      {% endif %}
+    </section>
+  </section>
+{% endif %}
+
+<section class="panel list-panel appointments-panel">
+  <div class="panel-heading">
+    <div><div class="eyebrow">{% if user.role == "patient" %}YOUR HISTORY{% else %}CLINIC ACTIVITY{% endif %}</div><h2>{% if user.role == "patient" %}My appointments{% else %}Appointments{% endif %}</h2></div>
+    {% if user.role != "patient" %}
+      <form method="get" action="{{ url_for('dashboard') }}" class="filter-form">
+        <label class="sr-only" for="appointment-date">Filter by date</label>
+        <input id="appointment-date" type="date" name="date" value="{{ request.args.get('date', today) }}">
+        <button class="button button-quiet" type="submit">Filter</button>
+      </form>
+    {% endif %}
+  </div>
+  {% if appointments %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Appointment</th>{% if user.role != "patient" %}<th>Patient</th>{% endif %}{% if user.role != "doctor" %}<th>Doctor</th>{% endif %}<th>Duration</th>{% if user.role in ["patient", "receptionist"] %}<th>Fee</th><th>Payment</th>{% endif %}<th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+        {% for appointment in appointments %}
+          <tr>
+            <td><strong>{{ appointment.appointment_date }}</strong><small class="cell-sub">{{ appointment.start_time }} – {{ appointment.end_time }} · #{{ appointment.appointment_id }}</small></td>
+            {% if user.role != "patient" %}<td>{{ appointment.patient_name }}</td>{% endif %}
+            {% if user.role != "doctor" %}<td>{{ appointment.doctor_name }}</td>{% endif %}
+            <td>{{ appointment.duration_minutes }} min</td>
+            {% if user.role in ["patient", "receptionist"] %}
+              <td>{% if appointment.fee_pkr %}PKR {{ "{:,}".format(appointment.fee_pkr) }}{% else %}<span class="muted">Not recorded</span>{% endif %}</td>
+              <td>
+                {% if appointment.fee_pkr == 0 %}<span class="status-badge">Not recorded</span>
+                {% elif appointment.amount_refunded_pkr >= appointment.amount_paid_pkr and appointment.amount_paid_pkr > 0 %}<span class="status-badge status-cancelled">Refunded</span>
+                {% elif appointment.amount_refunded_pkr > 0 %}<span class="status-badge status-cancelled">Partially refunded</span>
+                {% elif appointment.amount_paid_pkr >= appointment.fee_pkr %}<span class="status-badge status-active">Paid</span>
+                {% elif appointment.amount_paid_pkr > 0 %}<span class="status-badge">Partially paid · PKR {{ "{:,}".format(appointment.fee_pkr - appointment.amount_paid_pkr) }} due</span>
+                {% else %}<span class="status-badge status-cancelled">Unpaid · PKR {{ "{:,}".format(appointment.fee_pkr) }} due</span>{% endif %}
+              </td>
+            {% endif %}
+            <td><span class="status-badge status-{{ appointment.status }}">{{ appointment.status|replace("_", " ")|title }}</span></td>
+            <td><div class="row-actions">
+              {% if user.role in ["patient", "receptionist"] %}
+                <a class="text-button" href="{{ url_for('appointment_invoice', appointment_id=appointment.appointment_id) }}">Invoice</a>
+              {% endif %}
+              {% if user.role in ["patient", "receptionist"] and appointment.status == "active" %}
+                <form method="post" action="{{ url_for('cancel', appointment_id=appointment.appointment_id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button class="text-button danger-text" type="submit">Cancel</button>
+                </form>
+                <details class="reschedule-details">
+                  <summary class="text-button">Reschedule</summary>
+                  <form method="post" action="{{ url_for('reschedule', appointment_id=appointment.appointment_id) }}" class="reschedule-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="date" name="appointment_date" aria-label="New date" min="{{ today }}" required>
+                    <input type="time" name="start_time" aria-label="New start time" required>
+                    <input type="number" name="duration_minutes" aria-label="Duration in minutes" min="1" value="{{ appointment.duration_minutes }}" required>
+                    <button class="button button-secondary" type="submit">Save time</button>
+                  </form>
+                </details>
+              {% endif %}
+              {% if user.role in ["doctor", "receptionist"] and appointment.status == "active" %}
+                <form method="post" action="{{ url_for('mark_no_show', appointment_id=appointment.appointment_id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button class="text-button" type="submit">Mark no-show</button>
+                </form>
+              {% endif %}
+            </div></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><span class="empty-icon">▤</span><strong>No appointments to show</strong><p>Appointments will appear here once they have been booked.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

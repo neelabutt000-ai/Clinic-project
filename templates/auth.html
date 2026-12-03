@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ "Create account" if mode == "register" else "Sign in" }} · Carepoint{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-intro">
+    <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR HEALTH, IN GOOD HANDS</div>
+    <h1>Better care<br>starts <em>here.</em></h1>
+    <p>Book appointments, manage your schedule, and stay connected with your care team.</p>
+    <div class="auth-note">
+      <span class="note-icon">✳</span>
+      <span><strong>Care that fits your day</strong><small>Simple scheduling for patients and providers.</small></span>
+    </div>
+  </div>
+
+  <section class="auth-card">
+    {% if mode == "register" %}
+      <div class="eyebrow">GET STARTED</div>
+      <h2>Create your account</h2>
+      <p class="muted">Enter your details to join Carepoint Clinic.</p>
+      <form method="post" action="{{ url_for('register') }}" class="form-stack" data-submit-once>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Full name<input name="name" autocomplete="name" required maxlength="120" value="{{ form_name|default('') }}" placeholder="Your name"></label>
+        <label>Email address<input name="email" type="email" autocomplete="email" required value="{{ form_email|default('') }}" placeholder="you@example.com"></label>
+        <label>Password<div class="password-field"><input name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button></div></label>
+        <label>Account type
+          <select id="account-role" name="role" required>
+            <option value="patient" {% if form_role|default('patient') == 'patient' %}selected{% endif %}>Patient</option>
+            <option value="doctor" {% if form_role|default('') == 'doctor' %}selected{% endif %}>Doctor</option>
+            <option value="receptionist" {% if form_role|default('') == 'receptionist' %}selected{% endif %}>Receptionist</option>
+          </select>
+        </label>
+        <div class="patient-details-fields" data-patient-fields>
+          <div class="eyebrow">PATIENT CONTACT DETAILS</div>
+          <label>Phone number<input name="phone" type="tel" autocomplete="tel" maxlength="24" value="{{ form_phone|default('') }}" placeholder="+92 300 1234567"></label>
+        </div>
+        <button class="button button-primary button-wide" type="submit">Create account <span>→</span></button>
+      </form>
+      <p class="auth-switch">Already have an account? <a href="{{ url_for('login_page') }}">Sign in</a></p>
+    {% else %}
+      <div class="eyebrow">WELCOME BACK</div>
+      <h2>Sign in to your account</h2>
+      <p class="muted">Use your clinic account to continue.</p>
+      <form method="post" action="{{ url_for('login') }}" class="form-stack" data-submit-once>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Email address<input name="email" type="email" autocomplete="email" required value="{{ form_email|default('') }}" placeholder="you@example.com"></label>
+        <label>Password<div class="password-field"><input name="password" type="password" autocomplete="current-password" required placeholder="Your password"><button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button></div></label>
+        <button class="button button-primary button-wide" type="submit">Sign in <span>→</span></button>
+      </form>
+      <p class="auth-switch">New to Carepoint? <a href="{{ url_for('register_page') }}">Create an account</a></p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}
